@@ -2,6 +2,8 @@
 
 **Destructible City Demo (K7)** — a procedural city plus destructible buildings demo built on Three.js. Each building is assembled from K7 parts (walls / lintels / floor slabs / roofs / signs / interior items); stomping or impacting it makes it collapse floor by floor along structural rules, leaving debris and rubble mounds. On the city side, **5-tier building LOD + a custom block-level frustum culler** keeps tens of thousands of buildings inside a 1M-triangle budget. On the character side, a **procedural IK giantess** (no VMD animation at all) walks, jumps, charges and stomps — every motion is solved from bone IK in real time.
 
+> **Live demo**: https://meta3d-local-9gacdhjl439cff76-1302358347.tcloudbaseapp.com/destructible_building/dist/ (single-building LOD switcher: https://meta3d-local-9gacdhjl439cff76-1302358347.tcloudbaseapp.com/destructible_building/dist/lod-switch.html)
+
 > 中文说明：[README.md](README.md)
 
 ---

@@ -2,6 +2,8 @@
 
 **可破坏城市 Demo（K7）**：一个用 Three.js 写的程序化城市 + 可破坏建筑演示。一栋楼由「墙 / 门楣 / 楼板 / 屋顶 / 招牌 / 内部物件」等 K7 构件拼出来，被踩踏或冲击后按结构规则逐层坍塌，留下碎块与废墟；城市侧用 **5 档 LOD + 自研块级视锥剔除** 把上万栋建筑压进 1M 三角形预算内；角色侧是 **程序化 IK 巨大娘**（不依赖任何 VMD 动画），走、跳、蓄力踩、重踏、旋碾、三连踏都由骨骼 IK 实时解算。
 
+> **在线演示**：https://meta3d-local-9gacdhjl439cff76-1302358347.tcloudbaseapp.com/destructible_building/dist/（单栋 LOD 切换页：https://meta3d-local-9gacdhjl439cff76-1302358347.tcloudbaseapp.com/destructible_building/dist/lod-switch.html）
+
 > English README: [README.en.md](README.en.md)
 
 ---
