@@ -8,8 +8,6 @@ import {
   zoomStateOf,
   hugeScaleOf,
   idleTransition,
-  requestLevel,
-  requestZoom,
   completeTransition,
   runLevelTransition,
   effectiveWalkSpeedOf,
@@ -48,7 +46,6 @@ import {
   lodExtIdOf,
 } from "./core/lodPlan";
 import { K7_HOST_TIER_COUNT, type K7LodView } from "./render/k7Build";
-import { RegionLayer } from "./render/regionLayer";
 import {
   createLedger,
   clearAll,
@@ -68,12 +65,7 @@ import { buildParamsUrl, initialFocusFor, parseSeed, parseStyle } from "./core/u
 import { paramsSnapshot, type ParamSnapshot } from "./gen/params";
 import { updateParamsHud } from "./gen/hudParams";
 import { IMPL_VERSION } from "./core/genBlock";
-import {
-  fullRegionMap,
-  generateRegionMap,
-  regionAt,
-  regionCountSummary,
-} from "./core/regionGenLayer";
+import { regionAt, regionCountSummary } from "./core/regionGenLayer";
 import { activeChunkRefs, chunkWorldRect, planProcDecor, worldToChunk } from "./core/k7Impact";
 import { HugeView } from "./render/hugeView";
 import { ParticleLayer, type SpawnRecord } from "./render/particleLayer";
@@ -308,9 +300,6 @@ interface DemoApi {
   hud(): HudSnapshot | null;
   params(): ParamSnapshot | null;
   meta(): Record<string, unknown> | null;
-  zoomIn(): ZoomResult | null;
-  zoomOut(): ZoomResult | null;
-  setLevel(level: number): ZoomResult | null;
   zoomState(): Record<string, unknown> | null;
   /** 只读：当前相机轨道状态（yaw/pitch/distance/target/ikMode）——供 perf inputTrace 采样（不改任何状态） */
   cameraInfo(): { yaw: number; pitch: number; distance: number; target: { x: number; y: number; z: number } | null; ikMode: boolean } | null;
@@ -325,8 +314,6 @@ interface DemoApi {
   blockInfo(key: string): Record<string, unknown> | null;
   lodInfoOf(key: string): Record<string, unknown> | null;
   ledgerInfo(): Record<string, unknown> | null;
-  regionInfo(): Record<string, unknown> | null;
-  showRegionOverview(show: boolean): Record<string, unknown> | null;
   setInput(input: { x: number; z: number }): { x: number; z: number } | null;
   releaseInput(): boolean | null;
   walk(opts?: { direction?: { x: number; z: number }; steps?: number; seconds?: number; expression?: string }): Record<string, unknown> | null;
@@ -402,11 +389,6 @@ const lodView: K7LodView = {
   tierOf: (id: number) => lodEngine.getIndex().tierOfExt(id),
   visibleOf: (id: number) => lodEngine.getIndex().isVisibleExt(id),
 };
-let regionLayer: RegionLayer | null = null;
-interface VoxelBuildingLayer {
-  attachVoxelLayer(regionLayer: RegionLayer, specAt: typeof buildingGridSpecAt): void;
-}
-const voxelLayer: VoxelBuildingLayer | null = null;
 const l3Timings = {
   k7TickMs: 0,
   simMs: 0,
@@ -498,7 +480,7 @@ interface TransitionAnim {
 let transitionAnim: TransitionAnim | null = null;
 let transitionTimer: number | null = null;
 let transitionWatchdog: number | null = null;
-let pendingLayer: { next: DemoLevel; token: number; k7: K7Layer | null; region: RegionLayer | null } | null = null;
+let pendingLayer: { next: DemoLevel; token: number; k7: K7Layer | null } | null = null;
 let transitionDoneResolve: (() => void) | null = null;
 let lastTransitionTotalMs: number | null = null;
 let lastFrameTickAt = performance.now();
@@ -518,7 +500,6 @@ function clearTransitionTimers(): void {
 function disposePendingLayer(): void {
   if (!pendingLayer) return;
   pendingLayer.k7?.dispose();
-  pendingLayer.region?.dispose();
   pendingLayer = null;
 }
 
@@ -964,8 +945,8 @@ function aimSnapshot(): Record<string, unknown> | null {
 }
 
 function modelFromQuery(): MmdModelId {
-  // branch-justification: ?model=xiaye1 selects an optional user-supplied PMX; default is the bundled Baixi model
-  return new URLSearchParams(location.search).get("model") === "xiaye1" ? "xiaye1" : "baixi";
+  // branch-justification: ?model=baixi selects the Baixi fixture; any other value uses the default Xiaye1 model
+  return new URLSearchParams(location.search).get("model") === "baixi" ? "baixi" : "xiaye1";
 }
 
 function springMetaOf(): Record<string, unknown> {
@@ -1215,30 +1196,16 @@ function maybeFinishTransition(): boolean {
 
 function finishTransition(): boolean {
   if (!pendingLayer || !transitionAnim) return false;
-  const { next, token, k7, region } = pendingLayer;
+  const { next, token, k7 } = pendingLayer;
   if (token !== transitionToken || disposed) return false;
   pendingLayer = null;
   const swapT0 = performance.now();
   if (k7) {
-    if (regionLayer) {
-      regionLayer.dispose();
-      regionLayer = null;
-    }
     if (k7Layer) {
       k7Layer.dispose();
       k7Layer = null;
     }
     k7Layer = k7;
-  } else if (region) {
-    if (k7Layer) {
-      k7Layer.dispose();
-      k7Layer = null;
-    }
-    if (regionLayer) {
-      regionLayer.dispose();
-      regionLayer = null;
-    }
-    regionLayer = region;
   }
   lastFinishSwapMs = Math.round((performance.now() - swapT0) * 100) / 100;
   impactCount = 0;
@@ -1342,7 +1309,6 @@ function updateCamera(): void {
   camera.near = CAMERA_NEAR;
   camera.far = spec.cameraFar;
   camera.updateProjectionMatrix();
-  if (transition.level >= 4 && regionLayer) regionLayer.update();
 }
 
 function processSkillHit(ev: HitEvent, level: DemoLevel, spec: LevelSpec): void {
@@ -1684,15 +1650,7 @@ async function applyLevel(next: DemoLevel, token: number): Promise<boolean> {
       newLayer.dispose();
       return false;
     }
-    pendingLayer = { next, token, k7: newLayer, region: null };
-  } else {
-    transitionLoads += 1;
-    const layer = new RegionLayer(scene, bootSeed, next);
-    if (disposed || token !== transitionToken) {
-      layer.dispose();
-      return false;
-    }
-    pendingLayer = { next, token, k7: null, region: layer };
+    pendingLayer = { next, token, k7: newLayer };
   }
   const partialAdvanceSeconds = pendingPartialAdvanceSeconds;
   pendingPartialAdvanceSeconds = null;
@@ -1847,39 +1805,10 @@ const demoApi: DemoApi = {
       },
       visibleBuildingCount: visibleBuildings,
       destruction: destructionMetaOf(levelNow),
-      regionLayer: levelNow === 4 && regionLayer ? regionLayer.stats() : null,
-      voxelLayer,
       ledger: { entries: destroyLedger.entries.size, events: destroyLedger.events.length },
       assetUrls: allUrls,
       stats: { ...lastStats },
     };
-  },
-  zoomIn: () => {
-    if (!ready) return null;
-    const req = requestZoom(transition, 1);
-    if (!req.switched) return { switched: false, level: transition.level };
-    transition = req.transition;
-    if (transition.pending !== null) beginTransitionAnim(transition.pending);
-    syncUi();
-    return { switched: true, level: transition.pending ?? transition.level };
-  },
-  zoomOut: () => {
-    if (!ready) return null;
-    const req = requestZoom(transition, -1);
-    if (!req.switched) return { switched: false, level: transition.level };
-    transition = req.transition;
-    if (transition.pending !== null) beginTransitionAnim(transition.pending);
-    syncUi();
-    return { switched: true, level: transition.pending ?? transition.level };
-  },
-  setLevel: (level: number) => {
-    if (!ready) return null;
-    const req = requestLevel(transition, level);
-    if (!req.switched) return { switched: false, level: transition.level };
-    transition = req.transition;
-    if (transition.pending !== null) beginTransitionAnim(transition.pending);
-    syncUi();
-    return { switched: true, level: transition.pending ?? transition.level };
   },
   zoomState: () => {
     if (!ready) return null;
@@ -2057,147 +1986,6 @@ const demoApi: DemoApi = {
       entries: destroyLedger.entries.size,
       events: destroyLedger.events.length,
       keys: [...destroyLedger.entries.keys()],
-    };
-  },
-  regionInfo: () => {
-    if (!ready) return null;
-    const summary = regionCountSummary(bootSeed);
-    return {
-      ...summary,
-      site: regionAt(bootSeed, huge?.x ?? bootFocus.x, huge?.z ?? bootFocus.z),
-      sites: generateRegionMap(bootSeed),
-    };
-  },
-  showRegionOverview: (show) => {
-    if (!ready) return null;
-    const existingRoot = document.getElementById("region-overview-root");
-    if (!show) {
-      existingRoot?.remove();
-      document.getElementById("region-overview-canvas")?.remove();
-      document.getElementById("region-overview-legend")?.remove();
-      return { shown: false };
-    }
-    const summary = regionCountSummary(bootSeed);
-    const full = fullRegionMap(bootSeed);
-    let root = existingRoot as HTMLDivElement | null;
-    let canvas = document.getElementById("region-overview-canvas") as HTMLCanvasElement | null;
-    if (!root || !canvas) {
-      root = document.createElement("div");
-      root.id = "region-overview-root";
-      root.style.position = "fixed";
-      root.style.inset = "0";
-      root.style.zIndex = "5";
-      root.style.background = "#0e1216";
-      canvas = document.createElement("canvas");
-      canvas.id = "region-overview-canvas";
-      canvas.width = 1024;
-      canvas.height = 1024;
-      canvas.style.position = "absolute";
-      canvas.style.left = "50%";
-      canvas.style.top = "50%";
-      canvas.style.transform = "translate(-50%, -50%)";
-      root.appendChild(canvas);
-      const legend = document.createElement("div");
-      legend.id = "region-overview-legend";
-      legend.style.position = "absolute";
-      legend.style.left = "16px";
-      legend.style.bottom = "16px";
-      legend.style.padding = "10px 12px";
-      legend.style.background = "rgba(0, 0, 0, 0.72)";
-      legend.style.border = "1px solid rgba(255, 255, 255, 0.35)";
-      legend.style.color = "#f2f2f2";
-      legend.style.font = "13px/1.7 monospace";
-      legend.style.zIndex = "6";
-      const swatch = (color: string) =>
-        `<span style="display:inline-block;width:12px;height:12px;background:${color};vertical-align:middle;margin-right:6px"></span>`;
-      legend.innerHTML =
-        `<div style="font-weight:bold;margin-bottom:4px">区域总览 · ${summary.stats.cells} 格 / ${summary.stats.provinces} 省</div>` +
-        `<div>${swatch("#e8a33d")}city 城市 (${summary.stats.city})</div>` +
-        `<div>${swatch("#6fc5d8")}town 城镇 (${summary.stats.town})</div>` +
-        `<div>${swatch("#4f9e5a")}nature 自然 (${summary.stats.nature})</div>` +
-        `<div>${swatch("#c8c8c8")}道路</div>` +
-        `<div>${swatch("#ff4d6d")}省界 (${summary.stats.provinces} 省)</div>`;
-      root.appendChild(legend);
-      document.body.appendChild(root);
-    }
-    const cssSize = Math.max(1, Math.floor(Math.min(window.innerWidth, window.innerHeight)));
-    canvas.style.width = `${cssSize}px`;
-    canvas.style.height = `${cssSize}px`;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    const side = 1024;
-    const scale = side / WORLD_SIZE_REF;
-    const px = (x: number) => (x + 49152) * scale;
-    const py = (z: number) => (z + 49152) * scale;
-    ctx.fillStyle = "#0e1216";
-    ctx.fillRect(0, 0, side, side);
-    const colors: Record<string, string> = { city: "#e8a33d", town: "#6fc5d8", nature: "#4f9e5a" };
-    const minPx = 10;
-    const rects: Record<string, number> = { city: 0, town: 0, nature: 0 };
-    for (const s of full.sites) {
-      const w = Math.max(minPx, (s.maxX - s.minX) * scale);
-      const x0 = px(s.centerX) - w / 2;
-      const y0 = py(s.centerZ) - w / 2;
-      ctx.fillStyle = colors[s.kind] ?? "#888";
-      ctx.fillRect(x0, y0, w, w);
-      ctx.strokeStyle = "rgba(10, 12, 14, 0.85)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, w - 1);
-      rects[s.kind] = (rects[s.kind] ?? 0) + 1;
-    }
-    ctx.strokeStyle = "#ff4d6d";
-    ctx.lineWidth = 8;
-    let provinceLines = 0;
-    for (let i = 0; i <= 4; i += 1) {
-      const p = (i / 4) * side;
-      ctx.beginPath();
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, side);
-      ctx.moveTo(0, p);
-      ctx.lineTo(side, p);
-      ctx.stroke();
-      provinceLines += 2;
-    }
-    const img = ctx.getImageData(0, 0, side, side).data;
-    const palette: Array<[string, number, number, number]> = [
-      ["city", 232, 163, 61],
-      ["town", 111, 197, 216],
-      ["nature", 79, 158, 90],
-      ["road", 200, 200, 200],
-      ["province", 255, 77, 109],
-      ["forest", 46, 107, 58],
-    ];
-    const pixels: Record<string, number> = { city: 0, town: 0, nature: 0, road: 0, province: 0, forest: 0, background: 0 };
-    for (let i = 0; i < img.length; i += 4) {
-      const r = img[i];
-      const g = img[i + 1];
-      const b = img[i + 2];
-      let hit = false;
-      for (const [name, pr, pg, pb] of palette) {
-        if (Math.abs(r - pr) <= 6 && Math.abs(g - pg) <= 6 && Math.abs(b - pb) <= 6) {
-          pixels[name] += 1;
-          hit = true;
-          break;
-        }
-      }
-      if (!hit && Math.abs(r - 14) <= 6 && Math.abs(g - 18) <= 6 && Math.abs(b - 22) <= 6) pixels.background += 1;
-    }
-    return {
-      shown: true,
-      stats: summary.stats,
-      layout: { canvasSize: side, cssSize, aspect: 1 },
-      legend: ["city", "town", "nature", "road", "province"],
-      drawStats: {
-        cityPixels: pixels.city,
-        townPixels: pixels.town,
-        naturePixels: pixels.nature,
-        roadPixels: pixels.road,
-        provincePixels: pixels.province,
-        forestPixels: pixels.forest,
-        backgroundPixels: pixels.background,
-        provinceLines,
-        siteRects: rects,
-      },
     };
   },
   setInput: (input) => {
@@ -2727,11 +2515,9 @@ const demoApi: DemoApi = {
     // 先清账本再重建 K7 层：k7Layer.reset 会按账本回放废墟/rubble。
     clearAll(destroyLedger);
     rubbleLayer?.clear();
-    if (transition.level <= 3 && k7Layer) {
+    if (k7Layer) {
       k7Layer.reset(huge?.x ?? 0, huge?.z ?? 0);
       detachL3Layers();
-    } else {
-      regionLayer?.reset();
     }
     hitLog.length = 0;
     impactCount = 0;
@@ -2807,8 +2593,6 @@ const demoApi: DemoApi = {
     }
     k7Layer?.dispose();
     k7Layer = null;
-    regionLayer?.dispose();
-    regionLayer = null;
     detachL3Layers();
     aggregateLayer?.dispose();
     aggregateLayer = null;
@@ -2987,14 +2771,6 @@ ikInputCleanup = () => {
 };
 
 ui = new Ui({
-  onZoomIn: () => {
-    const res = demoApi.zoomIn();
-    if (res && res.switched) void demoApi.stepTransition();
-  },
-  onZoomOut: () => {
-    const res = demoApi.zoomOut();
-    if (res && res.switched) void demoApi.stepTransition();
-  },
   onStyleCycle: () => {
     demoApi.cycleStyle();
     updateHudDom();

@@ -80,8 +80,8 @@ function sampleFallbackSoles(
   return out;
 }
 
-export async function loadCharacter(model: MmdModelId = "baixi"): Promise<MmdAsset> {
-  // branch-justification: ?model=xiaye1 selects an optional user-supplied PMX; default is the bundled Baixi model
+export async function loadCharacter(model: MmdModelId = "xiaye1"): Promise<MmdAsset> {
+  // branch-justification: ?model=baixi selects the Baixi fixture; default is the Xiaye1 model
   const dir = model === "baixi" ? "Baixi" : "xiaye1";
   const pmxUrl = `./mmd/${dir}/${encodeURIComponent(MODEL_PMX[model])}`;
   const loader = new MMDLoader();

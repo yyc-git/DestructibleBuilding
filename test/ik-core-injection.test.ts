@@ -67,13 +67,4 @@ describe("ik-core 参数注入与阶段边界", () => {
     expect(focus?.ok).toBe(true);
     expect(l3?.ok).toBe(true);
   });
-
-  test("setLevel(4) 后 h=1200 / worldBoundary / walkSpeedFactor 注入 + advance 收敛", () => {
-    expect(report.ok).toBe(true);
-    const checks = report.checks || [];
-    const l4 = checks.find((c) => c.name.includes("setLevel(4)"));
-    const l4walk = checks.find((c) => c.name.includes("L4 h=1200"));
-    expect(l4?.ok).toBe(true);
-    expect(l4walk?.ok).toBe(true);
-  });
 });

@@ -69,7 +69,6 @@ describe("arch v2 E — 只两级地图（L3 城市 / L4 省市）", () => {
     expect(LEVEL_SPECS.map((s) => s.stride)).toEqual([91, 546]);
     expect(LEVEL_SPECS.map((s) => s.forceScale)).toEqual([4.5, 27]);
     expect(LEVEL_SPECS.every((s) => s.destructionModel === "v2")).toBe(true);
-    expect(LEVEL_SPECS.every((s) => s.voxelBuildings === false)).toBe(true);
     const metas = LEVEL_SPECS.map(levelMetaOf);
     expect(metas.map((m) => m.level)).toEqual([3, 4]);
     expect(metas.map((m) => m.regionNode)).toEqual(["city", "region"]);

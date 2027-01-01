@@ -1249,12 +1249,13 @@ function runAssetsCheck() {
   const sizes = {
     rubble: sizeOf("public/rubble.glb"),
     pmx: sizeOf("public/mmd/Baixi/女仆白希安全裤.pmx"),
+    idleVmd: sizeOf("public/mmd/Baixi/vmd_bake_physics/idle.vmd"),
+    walkVmd: sizeOf("public/mmd/Baixi/vmd_bake_physics/walk.vmd"),
   };
   const mmdDataCount = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).length : 0;
-  // 素材为仓库自带（贴图由 tools/gen-textures.py 生成），按「存在且非空」判定，不钉字节数
-  const MIN_SIZE = { rubble: 100000, pmx: 100000 };
+  const EXPECTED = { rubble: 553740, pmx: 888377, idleVmd: 1441744, walkVmd: 479954 };
   const checks = {
-    sizes: Object.entries(MIN_SIZE).every(([k, v]) => sizes[k] > v),
+    sizes: Object.entries(EXPECTED).every(([k, v]) => sizes[k] === v),
     mmdDataCount: mmdDataCount === 19,
     jpgCount: jpgs.length === 17,
     webpCount: webps.length === 6,

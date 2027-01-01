@@ -21,7 +21,6 @@ export interface LevelSpec {
   maxVisibleProps: number;
   maxVisibleRuins: number;
   maxFragmentCubes: number;
-  voxelBuildings: boolean;
   forceScale: number;
   viewDistance: number;
   fogNear: number;
@@ -64,7 +63,6 @@ export const LEVEL_SPECS: readonly [LevelSpec, LevelSpec] = [
     maxVisibleProps: 64,
     maxVisibleRuins: 128,
     maxFragmentCubes: 256,
-    voxelBuildings: false,
     forceScale: 4.5,
     viewDistance: 3000,
     fogNear: 1200,
@@ -105,7 +103,6 @@ export const LEVEL_SPECS: readonly [LevelSpec, LevelSpec] = [
     maxVisibleProps: 128,
     maxVisibleRuins: 256,
     maxFragmentCubes: 256,
-    voxelBuildings: false,
     forceScale: 27,
     viewDistance: 8192,
     fogNear: 1500,
@@ -189,7 +186,6 @@ export interface LevelMeta {
   maxVisibleProps: number;
   maxVisibleRuins: number;
   maxFragmentCubes: number;
-  voxelBuildings: boolean;
   forceScale: number;
   destructionModel: DestructionModel;
   hugeHeight: number;
@@ -224,7 +220,6 @@ export function levelMetaOf(spec: LevelSpec): LevelMeta {
     maxVisibleProps: spec.maxVisibleProps,
     maxVisibleRuins: spec.maxVisibleRuins,
     maxFragmentCubes: spec.maxFragmentCubes,
-    voxelBuildings: spec.voxelBuildings,
     forceScale: spec.forceScale,
     destructionModel: spec.destructionModel,
     hugeHeight: spec.hugeHeight,

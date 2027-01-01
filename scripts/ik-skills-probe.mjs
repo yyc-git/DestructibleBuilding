@@ -751,63 +751,19 @@ async function pcScenario(cdp) {
     wheel,
   );
 
-  // level switch (async)
-  const p2a = async (body) =>
-    JSON.parse(await cdp.evalJson("(async () => JSON.stringify(await (async () => { " + body + " })()))()"));
-  const level = await p2a(`
+  // L3 单关卡：不再有 L3/L4 切换，参数保持 L3（h=200 / boundary=49132 / speed=0.32）
+  const l3Only = await p2(`
     const p = window.__p2, d = p.d;
     p.start();
-    const s3 = p.state();
-    const base3 = { h: s3.h, boundary: s3.worldBoundary, speed: s3.walkSpeedFactor, level: d.meta().level, mode: s3.mode };
-    const r4 = d.setLevel(4);
-    if (r4 && r4.switched) await d.stepTransition();
-    d.advance(0.1);
-    const cam4 = d.hugeDebug().camera;
-    const s4 = p.state();
-    const m4 = d.meta();
-    const step0 = (d.mmdInfo() || {}).stepCount || 0;
-    const sk4 = d.skill("stomp");
-    let landed = null;
-    for (let i = 0; i < 60; i += 1) {
-      d.advance(0.05);
-      const sa = p.state().action;
-      if (sa && sa.landed) { landed = { type: sa.type, power: sa.power, special: sa.special ?? null }; break; }
-    }
-    const stepDelta = ((d.mmdInfo() || {}).stepCount || 0) - step0;
-    const l4 = {
-      h: s4.h, boundary: s4.worldBoundary, speed: s4.walkSpeedFactor,
-      level: m4.level, mode: s4.mode,
-      landed, stepDelta,
-      particles: p.particle(),
-    };
-    d.focus(20000, 0);
-    const s4f = p.state();
-    const focusP = s4f.p;
-    const r3 = d.setLevel(3);
-    if (r3 && r3.switched) await d.stepTransition();
-    d.advance(0.1);
-    const cam3 = d.hugeDebug().camera;
-    const s3b = p.state();
-    const m3 = d.meta();
-    const l3b = { h: s3b.h, boundary: s3b.worldBoundary, speed: s3b.walkSpeedFactor, level: m3.level, mode: s3b.mode };
-    return { base3, set4: r4, l4, focusP, set3: r3, l3b, sk4Started: !!sk4, cam4, cam3 };
+    const s = p.state();
+    return { h: s.h, boundary: s.worldBoundary, speed: s.walkSpeedFactor, level: d.meta().level, mode: s.mode };
   `);
   {
     check(
-      "P2 关卡切换 h=200↔1200：IK state 重建 / boundary+speed / L4 stomp 落地 / focus 不被 158 夹 / 回 L3",
-      Math.abs(level.base3.h - 200) < 1e-6 && Math.abs(level.base3.boundary - 49132) < 1e-6 &&
-        level.set4 && level.set4.switched === true && level.l4.level === 4 &&
-        Math.abs(level.l4.h - 1200) < 1e-6 && Math.abs(level.l4.boundary - 49048.8) < 1e-6 &&
-        Math.abs(level.l4.speed - 0.32) < 1e-6 && level.l4.mode === "ik" &&
-        level.l4.landed && level.l4.landed.type === "stomp" &&
-        near(level.l4.landed.power, 0.83, 1e-6) && level.l4.stepDelta >= 1 &&
-        Array.isArray(level.focusP) && Math.abs(level.focusP[0] - 20000) < 1 &&
-        level.set3 && level.set3.switched === true && level.l3b.level === 3 &&
-        Math.abs(level.l3b.h - 200) < 1e-6 && Math.abs(level.l3b.boundary - 49132) < 1e-6 &&
-        Math.abs(level.l3b.speed - 0.32) < 1e-6 && level.l3b.mode === "ik" &&
-        level.cam4 && near(level.cam4.fov, 59, 1e-6) &&
-        level.cam3 && near(level.cam3.fov, 59, 1e-6),
-      level,
+      "L3 单关卡：h=200 / boundary=49132 / speed=0.32 / meta.level=3 / mode=ik",
+      Math.abs(l3Only.h - 200) < 1e-6 && Math.abs(l3Only.boundary - 49132) < 1e-6 &&
+        Math.abs(l3Only.speed - 0.32) < 1e-6 && l3Only.level === 3 && l3Only.mode === "ik",
+      l3Only,
     );
   }
 

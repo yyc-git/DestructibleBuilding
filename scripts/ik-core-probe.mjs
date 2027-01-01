@@ -32,13 +32,6 @@ await runMinimalProbe(
         out.focus = snap();
         out.l3Walk = walk(0.5);
         out.level3Meta = { level: d.meta().level, zoom: d.zoomState() };
-        const set4 = d.setLevel(4);
-        out.setLevel4 = set4;
-        if (set4 && set4.switched) await d.stepTransition();
-        d.advance(0.1);
-        d.focus(20000, 0);
-        out.l4 = { ...snap(), level: d.meta().level, zoom: d.zoomState() };
-        out.l4Walk = walk(1.0);
         return JSON.stringify(out);
       })()`,
     );
@@ -61,22 +54,6 @@ await runMinimalProbe(
       "L3 h=200 walk 0.5s 位移>0.5 且腿残差收敛 < 2.0*(200/44)=9.0909",
       moved(focus, res.l3Walk) > 0.5 && maxResidual(res.l3Walk) < (2.0 * 200) / 44,
       { moved: moved(focus, res.l3Walk), residualMax: maxResidual(res.l3Walk), snap: res.l3Walk },
-    );
-    const l4 = res.l4 || {};
-    check(
-      "setLevel(4) 注入 h=1200 / boundary=49048.8 / speedFactor=0.32 / meta.level=4",
-      res.setLevel4 &&
-        res.setLevel4.switched === true &&
-        l4.level === 4 &&
-        Math.abs(l4.h - 1200) < 1e-6 &&
-        Math.abs(l4.worldBoundary - 49048.8) < 1e-6 &&
-        Math.abs(l4.walkSpeedFactor - 0.32) < 1e-6,
-      { setLevel4: res.setLevel4, l4 },
-    );
-    check(
-      "L4 h=1200 walk 1.0s 位移>0.5 且腿残差收敛 < 2.0*(1200/44)=54.545",
-      moved(l4, res.l4Walk) > 0.5 && maxResidual(res.l4Walk) < (2.0 * 1200) / 44,
-      { moved: moved(l4, res.l4Walk), residualMax: maxResidual(res.l4Walk), snap: res.l4Walk },
     );
     return { checks, core: res };
   },

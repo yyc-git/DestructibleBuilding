@@ -1,8 +1,6 @@
 import { DISTRICT_LABELS, type District } from "../core/layout";
 
 export interface UiHandlers {
-  onZoomIn(): void;
-  onZoomOut(): void;
   onStyleCycle(): void;
   onReset(): void;
   onFastMove(): void;
@@ -30,8 +28,6 @@ export class Ui {
   private readonly statusEl: HTMLElement | null;
   private readonly hudEl: HTMLElement | null;
   private readonly buttons: HTMLButtonElement[] = [];
-  private readonly zoomInBtn: HTMLButtonElement | null;
-  private readonly zoomOutBtn: HTMLButtonElement | null;
   private readonly styleBtn: HTMLButtonElement | null;
   private readonly resetBtn: HTMLButtonElement | null;
   private readonly fastMoveBtn: HTMLButtonElement | null;
@@ -45,8 +41,6 @@ export class Ui {
     this.hudEl = document.getElementById("demo-hud");
     const btn = (id: string): HTMLButtonElement | null =>
       document.getElementById(id) as HTMLButtonElement | null;
-    this.zoomInBtn = btn("zoom-in");
-    this.zoomOutBtn = btn("zoom-out");
     this.styleBtn = btn("style-cycle");
     this.resetBtn = btn("reset");
     this.fastMoveBtn = btn("fast-move");
@@ -55,8 +49,6 @@ export class Ui {
     this.applyParamsBtn = document.getElementById("param-apply") as HTMLButtonElement | null;
     this.ikModeBtn = btn("ik-mode");
     const allIds = [
-      "zoom-in",
-      "zoom-out",
       "style-cycle",
       "reset",
       "fast-move",
@@ -83,8 +75,6 @@ export class Ui {
       const el = btn(id);
       if (el) this.buttons.push(el);
     }
-    this.bindClick(this.zoomInBtn, handlers.onZoomIn);
-    this.bindClick(this.zoomOutBtn, handlers.onZoomOut);
     this.bindClick(this.styleBtn, handlers.onStyleCycle);
     this.bindClick(this.resetBtn, handlers.onReset);
     this.bindClick(this.fastMoveBtn, handlers.onFastMove);
@@ -115,14 +105,6 @@ export class Ui {
         return;
       }
       if (handlers.isIkMode()) return;
-      if (ev.code === "KeyQ") {
-        handlers.onZoomOut();
-        return;
-      }
-      if (ev.code === "KeyE") {
-        handlers.onZoomIn();
-        return;
-      }
       if (
         KEY_LEFT.has(ev.code) ||
         KEY_RIGHT.has(ev.code) ||

@@ -8,7 +8,7 @@
 
 ## ✨ 特性
 
-- **两级地图**：L3 城市（32m 网格、三种风格：海湾街区 / 樱川 / 霓虹）+ L4 区域地块（256 cells + 16 provinces，ReScript 生成，一次画满）。
+- **L3 城市**：32m 网格、三种风格（海湾街区 / 樱川 / 霓虹），每栋楼按「构件」程序化生成。
 - **K7 可破坏建筑**：程序化生成构件（墙/门楣/楼板/屋顶/招牌/内部物件），破坏账本（ledger）驱动逐层坍塌、碎块落地、废墟堆（mound）。
 - **5 档建筑 LOD**：`k7` / `k7-low` / `k7-lite` / `k7-mini` / `aggregate-box`，按焦点距离 + 迟滞切换，全局 1M 三角形预算（960k 选档 + 40k 开销），最远优先降档。
 - **自研块级视锥剔除**：纯函数 p-vertex 视锥平面测试（不依赖 `frustumCulled`），按 256m sector 增量维护候选池。
@@ -42,7 +42,6 @@ npm run serve        # 本地静态服务 → http://127.0.0.1:7105/
 npm test             # jest 单测（node 环境，36 suites）
 npm run typecheck    # tsc --noEmit
 npm run self-check   # 生成器/破坏/账本/场景确定性自检（golden 对比）
-npm run gen:textures # 重新生成 public/ 下的程序化贴图（Python + Pillow）
 npm run dev          # webpack dev-server（127.0.0.1:7105）
 ```
 
@@ -53,8 +52,7 @@ npm run dev          # webpack dev-server（127.0.0.1:7105）
 | 输入 | 作用 |
 | --- | --- |
 | 鼠标左键拖拽 / 滚轮 | 旋转 / 缩放相机（OrbitControls，焦点 = orbit.target） |
-| `W` `A` `S` `D` / 方向键 | 移动焦点（L3 城市 / L4 区域） |
-| `Q` / `E` | 切换 L3 ↔ L4 |
+| `W` `A` `S` `D` / 方向键 | 移动焦点（L3 城市） |
 | `T` 或「IK 技能模式」按钮 | 开关 IK 巨大娘模式 |
 | `R` / `E`（IK 模式） | 踩踏 |
 | `Space` | 跳踩 |
@@ -62,7 +60,7 @@ npm run dev          # webpack dev-server（127.0.0.1:7105）
 | `G` | 步进模式；`G+Shift` 拖脚，`G+Ctrl` 碾压 |
 | 中键 | 技能轮盘（重踏 / 旋碾 / 三连踏 / 高抬腿 / 跳踩） |
 
-面板上还有：缩放（L3/L4）、建筑风格切换、重置、快速移动 ×10、持续行走 / 停止、趴下 / 站起、表情（中性 / 笑 / 害羞）。
+面板上还有：建筑风格切换、重置、快速移动 ×10、持续行走 / 停止、趴下 / 站起、表情（中性 / 笑 / 害羞）。
 
 URL 参数：`?style=bay|sakura|neon`、`?seed=<n>`、`?touch=1`（移动端触控）、`?model=xiaye1`（见「素材」）、`?shot=1`（探针用：手动 `advance()` 步进模式）。
 
@@ -73,15 +71,15 @@ URL 参数：`?style=bay|sakura|neon`、`?seed=<n>`、`?touch=1`（移动端触�
 ```
 src/
 ├─ core/        纯 TS，不 import three/DOM：
-│                levels（L3/L4 规格）、worldCoords、gridCity、style、layout、
+│                levels（关卡规格）、worldCoords、gridCity、style、layout、
 │                worldData、regionGenLayer、l3Window、destroyLedger、k7Destroy、
 │                k7Impact、v2Destruction、footstep、shoeShape、particleRandom、
 │                genBlock、lodPlan（档位/权重/候选池/选档/diff）、frustumCull、asyncLoadGuard
 ├─ gen/         自研生成器：建筑构件、立面/招牌、破坏状态机、碎块/废墟/痕迹、材质与 batch
-├─ region-gen/  L4 区域生成的 ReScript 编译产物（Hash/Noise/Regions/Nature/Roads/Main）
+├─ region-gen/  楼层所属区域（regionKind/regionId）的 ReScript 编译产物（Hash/Noise/Regions/Nature/Roads/Main）
 ├─ render/      three 层：k7Layer / k7TileHost / k7Build（多 tile host、按 kind 过滤、batch 合并）、
 │                lodEngine（选档/视锥/诊断）、aggregateLayer（tier4 12 tris/栋）、
-│                regionLayer（L4 全画）、rubbleLayer、hugeView、particleLayer、lowpoly
+│                rubbleLayer、hugeView、particleLayer、lowpoly
 ├─ ik/          程序化 IK 核心（纯函数）：leg-ik、gait、stance、arms、skills、slam、crawl、
 │                expression、synergy、spring、oracle-tables（步态关键帧表）
 ├─ ik-glue/     把 ik 接到 three 骨骼：baixi-rig（骨骼映射 + 姿态求解）、rig-map、camera、touch-pad、loop-clock
@@ -126,11 +124,10 @@ src/
 | `node scripts/stats-probe.mjs` | `meta().stats` 8 字段、`meta().lod` 5 档、单 canvas、`#stats-overlay` 4Hz、`meta()` 单次 ≤2ms |
 | `node scripts/lod-switch-probe.mjs` | 单栋建筑 5 档切换（半径 150/300/600/1000/3256、三角形 8124/4244/1944/752/12）、阈值变异自证 |
 | `node scripts/p0-lodrange-probe.mjs` | LOD 档位范围与多距离结构量表（200→3000m） |
-| `node scripts/region-layer-probe.mjs` | L4 全画：272 个绘制对象（256 cells + 16 provinces）、12 步恒定 |
 | `node scripts/params-probe.mjs` | 参数 HUD（4 行 DOM + `__demo.params()` + `?style=&seed=` + 控件应用 + 截图/像素差） |
 | `node scripts/p0-leg-ik-probe.mjs` | 腿部 IK 世界坐标残差（walk / idle / 缩放后均 < 阈值） |
 | `node scripts/ik-skills-probe.mjs` | IK 技能全量：PC + 触控入口、四技能命中/粒子、DOM/按键屏蔽 |
-| `node scripts/ik-core-probe.mjs` | 参数注入与阶段边界（`focus` 不被夹、L3/L4 高度/边界/步速因子、`advance` 收敛） |
+| `node scripts/ik-core-probe.mjs` | 参数注入与阶段边界（`focus` 不被夹、L3 高度/边界/步速因子、`advance` 收敛） |
 | `node scripts/ik-zero-vmd-probe.mjs` | 零 VMD 门禁：源码扫描 + bundle waiver + 运行期 `vmdRequests=0` + `mmdInfo` 契约 |
 | `node scripts/mmd-particle-probe.mjs` | MMD + 粒子：资源 200、`mmdInfo`/`hugeDebug`、触发粒子后 `instances/alive`、真 GPU 截图与同帧像素差 |
 | `node scripts/lodbudget-probe.mjs` | 低模实建结构断言 + 逐档实建三角形 + 全城权重采样 |
@@ -145,18 +142,15 @@ src/
 ## 📦 素材与许可
 
 - **代码**：MIT（见 `LICENSE`）。
-- **贴图**（`public/*.jpg` / `public/*.webp`，共 23 张）：全部由 `tools/gen-textures.py` **程序化生成**（固定随机种子，可复现），不含任何第三方图片。运行 `npm run gen:textures` 可重新生成。
+- **贴图**（`public/*.jpg` / `public/*.webp`，共 23 张）：演示用材质与招牌图集，**版权归各自原作者**，仅作技术演示随仓库分发。
 - **`public/rubble.glb`**：本项目自研的碎块池模型。
-- **`public/mmd/Baixi/`**（`女仆白希安全裤.pmx` + 贴图）：MMD 社区模型，版权归原作者（头：神帝宇 / 身体：TDA / 衣服：NEXON 等 / 安全裤：72ca），**仅作技术演示用途**随仓库分发；如作者有异议请提 issue，会立即移除。商用请自行替换。
-- **`?model=xiaye1`**：参考实现里的另一套模型因原作者声明「请勿二配」**未随仓库分发**；如需使用，把自有 PMX 放到 `public/mmd/xiaye1/xiaye1.pmx`（同名目录 + 贴图）即可，其余逻辑不变。
+- **`public/mmd/xiaye1/`**（默认角色）与 **`public/mmd/Baixi/`**（`?model=baixi`）：MMD 社区模型，**版权归原作者**（见 PMX 内 credits / readme），仅作技术演示随仓库分发；如作者有异议请提 issue，会立即移除。商用请自行替换。
 - **依赖**：three 0.159.0（MIT）、nipplejs（MIT）、`@rescript/runtime`（MIT，供 `src/region-gen` 编译产物使用）。
 
 ---
 
 ## ⚠️ 已知限制
 
-- L4 区域层是纯色三型地块（无子地块 / 道路纹理）。
-- 体素建筑插槽预留（`meta().voxelLayer = null`）。
 - 骨骼弹簧（头发 / 裙摆）的关节表按参考模型烘焙：默认 Baixi 模型只匹配其中一部分，因此 `meta().ik.spring.enabled = false`；换成匹配的模型后会自动启用。
 - 阴影关闭（性能取向）；`?shot=1` 是探针用的手动步进模式，不是交互模式。
 

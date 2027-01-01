@@ -153,14 +153,12 @@ describe("__demo 契约纯逻辑：fail-closed 归一化 / transition / reset", 
     expect(["fragment", "Lod"].join("") in l4).toBe(false);
     expect(["decor", "Lod", "Distance"].join("") in l4).toBe(false);
     for (const spec of LEVEL_SPECS) {
-      expect(spec.voxelBuildings).toBe(false);
       expect("terrainTexSize" in spec).toBe(false);
       expect("terrainTileMeters" in spec).toBe(false);
       expect("terrainAnisotropy" in spec).toBe(false);
       expect("terrainCrossfadeMs" in spec).toBe(false);
     }
     for (const m of LEVEL_SPECS.map(levelMetaOf)) {
-      expect(m.voxelBuildings).toBe(false);
       expect("terrainTexSize" in m).toBe(false);
       expect("terrainTileMeters" in m).toBe(false);
       expect("terrainAnisotropy" in m).toBe(false);

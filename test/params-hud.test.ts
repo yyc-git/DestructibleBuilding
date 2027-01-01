@@ -174,7 +174,7 @@ describe("main.ts 接线静态断言：params()/HUD/URL 映射/seed 贯穿", () 
     expect(main).toContain("huge.setPosition(bootFocus.x, bootFocus.z)");
     expect(main).toContain("seed: bootSeed,");
     expect(main).toContain("new K7Layer(scene, currentStyle(), bootSeed");
-    expect(main).toContain("new RegionLayer(scene, bootSeed");
+    expect(main).toContain("new K7Layer(scene, currentStyle(), bootSeed");
     expect(main).toContain("destroyLedger, bootSeed)");
     const lines = nonCommentMainLines(main);
     const seedLines = lines.filter((line) => /\bLAYOUT_SEED\b/.test(line));
