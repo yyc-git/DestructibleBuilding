@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "mods": [
+    { "id": "particle-stomp-dust", "kind": "particle", "path": "particle-stomp-dust/mod.json" },
+    { "id": "particle-explosion", "kind": "particle", "path": "particle-explosion/mod.json" },
+    { "id": "skill-stomp", "kind": "skill", "path": "skill-stomp/mod.json" },
+    { "id": "skill-explosion", "kind": "skill", "path": "skill-explosion/mod.json" }
+  ]
+}

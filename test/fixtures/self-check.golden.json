@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "generatedBy": "scripts/self-check.mjs --update-golden",
+  "genDigest": "970a9633da4e4689b82e47d2137a6d4d6930130d719d01b7d5d883ac4a39ee0e",
+  "destroyDigest": "65985f4afb43eb29350edb3817be8295e961a8483572e5e9b62101ae8450ca22",
+  "ledgerDigest": "381102bf7b2799795b193e4470962b90979fdc81a7c6a05a050ec7c22ab5ec6c",
+  "scenarioDigests": {
+    "shoe-rn": "cdd02bef50e707821241ecd0097f0c59fd1ecfd72660a998607d7c6cda59d405",
+    "edge-align": "e6b6aba4ae22245676d5484be77c9d1288d4feb27b59ea23bf00ba9b94e482a5",
+    "identity": "138acdf0057dc613ffd92ccaf84c5fa3df2c329c185bc5fc14f1cd2fa3eb5abe",
+    "sign": "90d9a34b2ba61a14621861bd3d200a0d69656544c8d1090762e8b15566ef7862",
+    "probe": "4bb77c8ad1e941ce7301f507d5564cff5896aac42996351f0656d2958b117367",
+    "walk-step": "cf993350bd457a91a7bd85ef3c80dab6f51580182c551ac6e4cb5256a5642d20",
+    "collapse-return": "6838f9943e9fb579978f55f898b5a12bd7cea857197713c2523741d42cc0b40e",
+    "offzone-return": "8caa226fd9ce1f7f5455791bc1c505ddc85eb8e82e72350f25fcf978222852b5"
+  }
+}

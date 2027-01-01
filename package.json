@@ -1,0 +1,36 @@
+{
+  "name": "destructible-building-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "可破坏城市 K7 demo：两级地图 + 4 档建筑 LOD + 自研块级视锥剔除 + 程序化 IK 巨大娘踩踏破坏",
+  "scripts": {
+    "build": "webpack --mode production",
+    "serve": "node scripts/serve.mjs",
+    "start": "npm run build && node scripts/serve.mjs",
+    "dev": "webpack serve --mode development",
+    "test": "jest --config jest.config.cjs --no-cache --maxWorkers=1",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "self-check": "node scripts/self-check.mjs",
+    "gen:textures": "python tools/gen-textures.py"
+  },
+  "dependencies": {
+    "@rescript/runtime": "12.3.1",
+    "nipplejs": "0.10.2",
+    "three": "0.159.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^22.0.0",
+    "@types/three": "^0.158.1",
+    "copy-webpack-plugin": "^11.0.0",
+    "esbuild": "^0.28.2",
+    "html-webpack-plugin": "^5.6.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.12",
+    "ts-loader": "^9.6.2",
+    "typescript": "^5.9.3",
+    "webpack": "^5.0.0",
+    "webpack-cli": "^5.0.0",
+    "webpack-dev-server": "^5.0.0"
+  }
+}

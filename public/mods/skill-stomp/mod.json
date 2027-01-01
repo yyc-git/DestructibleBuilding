@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "skill-stomp",
+  "kind": "skill",
+  "name": "踩踏",
+  "phases": [
+    { "name": "impact_smoke", "at": 0.0, "particle": { "effect": "particle-stomp-dust#stomp_dust", "seed": 2001 } },
+    {
+      "name": "impact_debris",
+      "at": 0.02,
+      "particle": {
+        "effect": "particle-stomp-dust#stomp_debris",
+        "seed": 2002,
+        "params": { "speed": { "min": 3, "max": 7 } }
+      }
+    },
+    {
+      "name": "settle_dust",
+      "at": 0.35,
+      "particle": {
+        "effect": "particle-stomp-dust#stomp_dust",
+        "seed": 2003,
+        "params": { "rate": 500, "duration": 0.5 }
+      }
+    }
+  ]
+}

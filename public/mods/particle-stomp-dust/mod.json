@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "particle-stomp-dust",
+  "kind": "particle",
+  "name": "踩踏尘云",
+  "description": "巨大娘踩踏地面：尘烟 + 碎块",
+  "effects": {
+    "stomp_dust": {
+      "type": "smoke",
+      "maxParticles": 8000,
+      "seed": 101,
+      "params": {
+        "burst": 300, "rate": 900, "duration": 0.8,
+        "lifetime": { "min": 0.8, "max": 1.8 },
+        "shape": "ring", "radius": 2.2, "innerRadius": 0.4,
+        "speed": { "min": 0.6, "max": 2.4 },
+        "size": { "min": 0.5, "max": 1.4 },
+        "color": [0.72, 0.68, 0.62, 0.55]
+      }
+    },
+    "stomp_debris": {
+      "type": "debris",
+      "maxParticles": 512,
+      "seed": 102,
+      "params": {
+        "burst": 60, "rate": 0, "duration": 0.1,
+        "lifetime": { "min": 1.0, "max": 1.6 },
+        "radius": 1.8, "innerRadius": 0.3,
+        "speed": { "min": 2.5, "max": 6 },
+        "size": { "min": 0.08, "max": 0.22 },
+        "shape": "box",
+        "color": [0.56, 0.53, 0.47]
+      }
+    }
+  }
+}

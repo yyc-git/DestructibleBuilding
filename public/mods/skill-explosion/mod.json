@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "skill-explosion",
+  "kind": "skill",
+  "name": "爆炸",
+  "phases": [
+    {
+      "name": "cast_flash",
+      "at": 0.0,
+      "particle": {
+        "effect": "particle-explosion#explosion_fire",
+        "position": [0, 1.5, 0],
+        "seed": 3001,
+        "params": { "burst": 60, "rate": 120, "duration": 0.1 }
+      }
+    },
+    { "name": "hit_fire", "at": 0.35, "particle": { "effect": "particle-explosion#explosion_fire", "position": [0, 1.5, 0], "seed": 3002 } },
+    { "name": "hit_sparks", "at": 0.36, "particle": { "effect": "particle-explosion#explosion_sparks", "position": [0, 1.5, 0], "seed": 3003 } },
+    { "name": "hit_smoke", "at": 0.38, "particle": { "effect": "particle-explosion#explosion_smoke", "position": [0, 1.5, 0], "seed": 3004 } }
+  ]
+}
